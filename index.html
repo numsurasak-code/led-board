@@ -72,6 +72,10 @@ select,input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line
 .leaflet-bar a{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .roadlbl{background:transparent;border:0;box-shadow:none;color:var(--mut);font-size:11px;font-weight:600}
 .roadlbl::before{display:none}
+.qlbl{background:var(--brand);color:#fff;border:0;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.qlbl.qdone{background:#777}
+.qlbl::before{border-top-color:var(--brand)!important}
+.qlbl.qdone::before{border-top-color:#777!important}
 /* popup */
 .pop{width:270px;font-size:13px;line-height:1.5}
 .pop h3{margin:0 0 6px;font-size:15px}
@@ -576,6 +580,13 @@ function drawPins(fit){
     pts.push([r.lat,r.lon])});
   $('cnt').innerHTML=`ตรงเงื่อนไข <b>${list.length}</b> รายการ · มีหมุด <b>${pts.length}</b>`;
   if(fit&&pts.length>1) map.fitBounds(pts,{padding:[30,30],maxZoom:15});
+  // ค้นหา: ป้ายลำดับ·ล็อตบนหมุดที่ตรง (≤30) · ตรงตัวเดียว → ซูม + เปิด popup เลย (ผู้ใช้ค้น 8-1 แล้วไม่รู้ว่าหมุดไหน 09/12/69)
+  const q=(F.q||'').trim();
+  if(q){const hits=list.filter(r=>r.lat&&r.mk);
+    if(hits.length<=30) hits.forEach(r=>{r.mk.bindTooltip(`${esc((r.seq||'').replace(/\s/g,''))} · ${esc(r.lotTxt||'')}${r.red?' · จบแล้ว':''}`,{permanent:true,direction:'top',offset:[0,-8],className:'qlbl'+(r.red?' qdone':''),interactive:true});
+      r.mk.getTooltip().on('click',()=>r.mk.openPopup())});
+    if(hits.length===1){const r=hits[0];map.setView([r.lat,r.lon],16);setTimeout(()=>r.mk&&r.mk.openPopup(),250)}
+    else if(hits.length>1&&hits.length<=30) $('cnt').innerHTML+=` · <small>แตะป้ายเพื่อเปิด</small>`}
 }
 function hist(r){return '<div class="hist">'+r.d.map((d,j)=>{const[l,c]=r.s[j]===0?(d>=TODAY?['รอ','t-pend']:['ไม่ระบุ','t-pend']):st(r.s[j]);return `<span class="tag ${c}" title="นัดที่ ${j+1} ${fd(d)}">${j+1}·${fd(d)} ${l}</span>`}).join('')+'</div>'}
 function imgLinks(r){if(!r.pic)return '';const b=r.pic.replace(/p\.jpg$/,''),root=PUBLIC?'img/':'https://asset.led.go.th/PPKPicture/',mroot='https://asset.led.go.th/PPKPicture/';

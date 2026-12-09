@@ -76,6 +76,7 @@ select,input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line
 .qlbl.qdone{background:#777}
 .qlbl::before{border-top-color:var(--brand)!important}
 .qlbl.qdone::before{border-top-color:#777!important}
+.qlbl.qsold{background:#2e7d32}.qlbl.qsold::before{border-top-color:#2e7d32!important}
 /* popup */
 .pop{width:270px;font-size:13px;line-height:1.5}
 .pop h3{margin:0 0 6px;font-size:15px}
@@ -581,9 +582,15 @@ function drawPins(fit){
   $('cnt').innerHTML=`ตรงเงื่อนไข <b>${list.length}</b> รายการ · มีหมุด <b>${pts.length}</b>`;
   if(fit&&pts.length>1) map.fitBounds(pts,{padding:[30,30],maxZoom:15});
   // ค้นหา: ป้ายลำดับ·ล็อตบนหมุดที่ตรง (≤30) · ตรงตัวเดียว → ซูม + เปิด popup เลย (ผู้ใช้ค้น 8-1 แล้วไม่รู้ว่าหมุดไหน 09/12/69)
+  // เหตุที่จบ: นัดล่าสุดที่มีผล → ขายได้ (ราคา) / ถอน / งด / ครบนัดไม่มีผู้สู้ (ผู้ใช้ขอ 09/12/69)
+  // เว็บกรมเติมรหัสเดียวกันทุกนัดเมื่อขาย/ถอน → ถ้าทุกนัดรหัสเดียวกันไม่บอกวันที่ (ไม่รู้นัดจริง)
+  const endWhy=r=>{const s=r.s.slice(0,r.d.length);const j=s.findIndex(c=>c!==0&&c!==3&&c!==4);
+    if(j<0)return s.some(c=>c===3)?'ไม่มีผู้สู้ครบนัด':'จบแล้ว';const c=s[j],dt=s.every(x=>x===c)?'':' '+fd(r.d[j]);
+    if(c===1){const p=Math.max(0,...(r.H||[]).filter(x=>/ขายได้/.test(x[2])).map(x=>x[3]||0));return `ขายได้${dt}`+(p>0?` ${fm(p)} บ.`:'')}
+    return `${st(c)[0]}${dt}`};
   const q=(F.q||'').trim();
   if(q){const hits=list.filter(r=>r.lat&&r.mk);
-    if(hits.length<=30) hits.forEach(r=>{r.mk.bindTooltip(`${esc((r.seq||'').replace(/\s/g,''))} · ${esc(r.lotTxt||'')}${r.red?' · จบแล้ว':''}`,{permanent:true,direction:'top',offset:[0,-8],className:'qlbl'+(r.red?' qdone':''),interactive:true});
+    if(hits.length<=30) hits.forEach(r=>{r.mk.bindTooltip(`${esc((r.seq||'').replace(/\s/g,''))} · ${esc(r.lotTxt||'')}${r.red?' · '+esc(endWhy(r)):''}`,{permanent:true,direction:'top',offset:[0,-8],className:'qlbl'+(r.red?(/^ขายได้/.test(endWhy(r))?' qsold':' qdone'):''),interactive:true});
       r.mk.getTooltip().on('click',()=>r.mk.openPopup())});
     if(hits.length===1){const r=hits[0];map.setView([r.lat,r.lon],16);setTimeout(()=>r.mk&&r.mk.openPopup(),250)}
     else if(hits.length>1&&hits.length<=30) $('cnt').innerHTML+=` · <small>แตะป้ายเพื่อเปิด</small>`}

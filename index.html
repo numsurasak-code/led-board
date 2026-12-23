@@ -116,7 +116,7 @@ details.calc{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding
 .leaflet-control-layers{background:var(--surface);color:var(--ink)}
 .btn.park.on{background:var(--stop-bg);border-color:var(--stop);color:var(--stop)}
 .emo .badge-star{position:absolute;right:-4px;top:-8px;font-size:13px}/* ห้ามใส่ position:relative ที่ .emo — ทับ position:absolute ของ Leaflet ทำให้หมุดเลื่อนตอนซูม */.emo.starpin{font-size:24px}
-.bkb{display:inline-block;font:700 9px/1 system-ui,sans-serif;padding:2px 3px;border-radius:3px;background:#f08c00;color:#fff;vertical-align:middle;white-space:nowrap}.bkpin{line-height:1;filter:drop-shadow(0 1px 1px #0008)}.bkpin.o{font-size:11px}
+.bkb{display:inline-block;font:700 9px/1 system-ui,sans-serif;padding:2px 3px;border-radius:3px;background:#f08c00;color:#fff;vertical-align:middle;white-space:nowrap}.bkpin{line-height:1;filter:drop-shadow(0 1px 1px #0008)}.bkpin.o{font-size:11px}.lowz .bkpin{display:none}
 .emo{font-size:22px;line-height:1;text-align:center;filter:drop-shadow(0 1px 1px #0006)}.emo.star{font-size:12px}
 .wonbar{background:var(--land);color:#fff;border-radius:6px;padding:6px 8px;margin:-2px 0 6px;font-size:13px}
 .seenbox{background:var(--stop-bg);color:var(--ink);border-radius:6px;padding:6px 8px;margin:4px 0 6px;font-size:12px}.seenbox details{margin-top:4px}
@@ -224,16 +224,21 @@ const $=id=>document.getElementById(id);
 const DATA={cy:null,pk:null,bk:null}, BASE={}, HIST={}, ANA={}, SEEN={}, SEENK={};
 // โจทก์ → กลุ่มธนาคาร/เจ้าหนี้ (ตัวกรอง "โจทก์") · บัตรกรุงไทย/อยุธยา แคปปิตอล ฯลฯ ไม่ใช่ธนาคาร (ไม่มีคำว่า ธนาคาร)
 const BANKS=[['ธอส.',/อาคารสงเคราะห์/],['ออมสิน',/ออมสิน/],['ธ.ก.ส.',/เพื่อการเกษตร/],['กรุงไทย',/กรุงไทย/],['กสิกรไทย',/กสิกร/],['ไทยพาณิชย์',/ไทยพาณิชย์/],['กรุงเทพ',/ธนาคาร\s*กรุงเทพ/],['กรุงศรีอยุธยา',/กรุงศรี/],['ทหารไทยธนชาต',/ทหารไทย|ธนชาต/],['ทิสโก้',/ทิสโก้/],['เกียรตินาคินภัทร',/เกียรตินาคิน/],['ซีไอเอ็มบี',/ซีไอเอ็มบี/],['ยูโอบี',/ยูโอบี/],['แลนด์ แอนด์ เฮ้าส์',/แลนด์ แอนด์ เฮ้าส์/],['อิสลาม',/อิสลาม/],['SME D Bank',/วิสาหกิจขนาดกลาง/],['ไอซีบีซี',/ไอซีบีซี/],['ไทยเครดิต',/ไทยเครดิต/]];
-// ธนาคารพาณิชย์ขึ้นป้ายชื่อย่อสีประจำธนาคารแบบเดียวกับ ธอส. (ผู้ใช้ขอ 23/12/69) · ธนาคารรัฐอื่น (ออมสิน ธ.ก.ส. ฯลฯ) ยังเป็น 🏦
-const BKB={'ธอส.':['ธอส','#f08c00'],'ออมสิน':['GSB','#eb198d'],'กรุงไทย':['KTB','#1ba5e1'],'กสิกรไทย':['KBank','#138f2d'],'ไทยพาณิชย์':['SCB','#4e2e7f'],'กรุงเทพ':['BBL','#1e4598'],'กรุงศรีอยุธยา':['BAY','#e0a800','#3d2b00'],'ทหารไทยธนชาต':['ttb','#0050f0'],'ทิสโก้':['TISCO','#0f4c81'],'เกียรตินาคินภัทร':['KKP','#5b3f8c'],'ซีไอเอ็มบี':['CIMB','#a0151c'],'ยูโอบี':['UOB','#0b3b8c'],'แลนด์ แอนด์ เฮ้าส์':['LH','#5f6b73'],'ไอซีบีซี':['ICBC','#c4161c'],'ไทยเครดิต':['TCR','#e85d0c']};
+// ธนาคารขึ้นป้ายชื่อย่อสีประจำธนาคาร (ผู้ใช้ขอ 23/12/69: ธอส · GSB ชมพู · BAAC · ธนาคารพาณิชย์) · ธนาคารที่ไม่มีในตารางเป็น 🏦
+const BKB={'ธอส.':['ธอส','#f08c00'],'ออมสิน':['GSB','#eb198d'],'กรุงไทย':['KTB','#1ba5e1'],'กสิกรไทย':['KBank','#138f2d'],'ไทยพาณิชย์':['SCB','#4e2e7f'],'กรุงเทพ':['BBL','#1e4598'],'กรุงศรีอยุธยา':['BAY','#e0a800','#3d2b00'],'ทหารไทยธนชาต':['ttb','#0050f0'],'ทิสโก้':['TISCO','#0f4c81'],'เกียรตินาคินภัทร':['KKP','#5b3f8c'],'ซีไอเอ็มบี':['CIMB','#a0151c'],'ยูโอบี':['UOB','#0b3b8c'],'แลนด์ แอนด์ เฮ้าส์':['LH','#5f6b73'],'ไอซีบีซี':['ICBC','#c4161c'],'ไทยเครดิต':['TCR','#e85d0c'],'ธ.ก.ส.':['BAAC','#4a8b2c']};
 const bkbHtml=r=>{const b=BKB[r.bankG];return b?`<span class="bkb" style="background:${b[1]}${b[2]?';color:'+b[2]:''}" title="โจทก์: ${esc(r.bankG)}">${b[0]}</span>`:''};
-const bankBadge=r=>BKB[r.bankG]?bkbHtml(r):r.isBank?`<span title="โจทก์: ${esc(r.bankG)}">🏦</span>`:'';
+const bankBadge=r=>BKB[r.bankG]?bkbHtml(r):r.isBank?`<span title="โจทก์: ${esc(r.bankG)}">🏦</span>`:r.pl?`<span title="โจทก์: ${esc(plTitle(r))}">${plIcon(r)}</span>`:'';
 function bankOf(pl){pl=pl||'';
   if(/ธนาคาร/.test(pl)){const b=BANKS.find(([,re])=>re.test(pl));return b?b[0]:'ธนาคารอื่น'}
-  if(/บริหารสินทรัพย์/.test(pl))return 'บริษัทบริหารสินทรัพย์ (AMC)';
-  if(/บุคคล|^\s*(นาย|นาง|น\.ส|ว่าที่)/.test(pl))return 'บุคคล';
+  if(/บริหารสินทรัพย์|แอสเซ็ท|เจ เอ็ม ที|ชโย|คอลเล|เดอะ ลอว์/.test(pl))return 'บริษัทบริหารสินทรัพย์ (AMC)';
+  if(/บุคคล|^\s*(นาย|นาง|น\.ส|ว่าที่|ด\.ต|จ\.ส\.อ|ร\.ต|พ\.ต|พ\.อ|ส\.ต)/.test(pl))return 'บุคคล';
   if(/กรม|สำนักงาน|กองทุน|สหกรณ์|การเคหะ|องค์การ/.test(pl))return 'หน่วยงานรัฐ/กองทุน/สหกรณ์';
-  return 'บริษัทอื่น (ลีสซิ่ง/บัตร/สินเชื่อ)';}
+  if(/บัตร|ลีสซิ่ง|ลิสซิ่ง|ลีส|แคปปิ|เงินติดล้อ|ศรีสวัสดิ์|สินเชื่อ|อิออน|เงินทุน|เงินด่วน|เงินให้ใจ|ยนตร|ยันม่าร์|คูโบต้า|ลิซซิ่ง|ไฟแนนซ์|เอเซียเสริม|ลีดเดอร์|แม็คซ์/.test(pl))return 'บัตร/ลีสซิ่ง/สินเชื่อ';
+  return 'บริษัทอื่น';}
+// โจทก์ที่ไม่ใช่ธนาคาร: 👤 บุคคล · 💳 บัตร/ลีสซิ่ง · 🏢 AMC/ติดตามหนี้ · ❓ อื่นๆ (รัฐ/สหกรณ์/บริษัทอื่น) — ผู้ใช้ขอ 23/12/69
+const PLI={'บุคคล':['👤','บุคคลธรรมดา — มักถอน/งดกลางทาง โจทก์ไม่ค่อยซื้อคืน'],'บัตร/ลีสซิ่ง/สินเชื่อ':['💳','บัตร/ลีสซิ่ง/สินเชื่อ — ไม่สนใจเก็บบ้าน ราคามักลงลึก'],'บริษัทบริหารสินทรัพย์ (AMC)':['🏢','บริษัทบริหารสินทรัพย์/ติดตามหนี้ — บางครั้งซื้อคืน']};
+const plIcon=r=>r.isBank?'':(PLI[r.bankG]||['❓','โจทก์อื่น (รัฐ/สหกรณ์/บริษัททั่วไป) — เปิดดูประกาศก่อน'])[0];
+const plTitle=r=>(PLI[r.bankG]||['','โจทก์อื่น (รัฐ/สหกรณ์/บริษัททั่วไป) — เปิดดูประกาศก่อน'])[1];
 function derive(r){
   r.k=(r.lot+'|'+r.seq+'|'+r.dn).replace(/[^\w฀-๿|.\- ]/g,'');
   r.condo=/ห้องชุด/.test(r.ty); r.house=!r.condo&&/สิ่งปลูกสร้าง/.test(r.ty); r.land=!r.condo&&!r.house;
@@ -531,7 +536,7 @@ function buildRail(){
   if($('fAm'))$('fAm').onchange=e=>{F.am=e.target.value;F.tb='';fillTb();renderRoute(true)};
   $('fTb').onchange=e=>{F.tb=e.target.value;renderRoute(true)};
   {const g={};live.forEach(r=>g[r.bankG]=(g[r.bankG]||0)+1);const bk=Object.keys(g).filter(k=>live.some(r=>r.bankG===k&&r.isBank)).sort((a,b)=>g[b]-g[a]),ot=Object.keys(g).filter(k=>!bk.includes(k)).sort((a,b)=>g[b]-g[a]);
-   $('fBank').innerHTML=`<option value="">ทั้งหมด (${live.length})</option><option value="*">🏦 เฉพาะธนาคาร (${live.filter(r=>r.isBank).length})</option><optgroup label="ธนาคาร">${bk.map(k=>`<option value="${esc(k)}">${esc(k)} (${g[k]})</option>`).join('')}</optgroup><optgroup label="เจ้าหนี้อื่น">${ot.map(k=>`<option value="${esc(k)}">${esc(k)} (${g[k]})</option>`).join('')}</optgroup>`;
+   $('fBank').innerHTML=`<option value="">ทั้งหมด (${live.length})</option><option value="*">🏦 เฉพาะธนาคาร (${live.filter(r=>r.isBank).length})</option><optgroup label="ธนาคาร">${bk.map(k=>`<option value="${esc(k)}">${esc(k)} (${g[k]})</option>`).join('')}</optgroup><optgroup label="เจ้าหนี้อื่น">${ot.map(k=>`<option value="${esc(k)}">${(PLI[k]||['❓'])[0]} ${esc(k)} (${g[k]})</option>`).join('')}</optgroup>`;
    $('fBank').value=F.bank||'';$('fBank').onchange=e=>{F.bank=e.target.value;renderRoute(true)};}
   $('fMax').oninput=e=>{F.max=+e.target.value||0;renderRoute(false)};
   $('fQ').oninput=e=>{F.q=e.target.value;renderRoute(!!F.q)};
@@ -539,6 +544,8 @@ function buildRail(){
 
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:true,attributionControl:true}).setView([15.81,102.03],12);
+// ป้ายโจทก์ซ่อนตอนซูมออก (<14) ไม่งั้นบังหมุดหมด
+const bkZ=()=>map.getContainer().classList.toggle('lowz',map.getZoom()<14);map.on('zoomend',bkZ);bkZ();
 map.attributionControl.setPrefix('').addAttribution('ถนน © OpenStreetMap contributors');
 if(PUBLIC){const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'});
@@ -582,7 +589,7 @@ function drawPins(fit){
       fillColor:css(colorOf(r)),fillOpacity:r.approx?.55:.92,dashArray:r.approx&&!m?'3 3':null}).bindPopup(()=>pop(r),{maxWidth:300,autoPanPadding:[20,20]}).addTo(pinLayer);
     if(r.spec){r.mk.remove();r.mk=L.marker([r.lat,r.lon],{icon:STARPIN,zIndexOffset:800}).bindPopup(()=>pop(r),{maxWidth:300}).addTo(pinLayer);}
     if(r.isNew)L.circleMarker([r.lat,r.lon],{radius:2.5,stroke:false,fillColor:css('--surface'),fillOpacity:1,interactive:false}).addTo(pinLayer);
-    if(r.isBank) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:BKB[r.bankG]?`<div class="bkpin" style="position:absolute;right:0">${bkbHtml(r)}</div>`:'<div class="bkpin o">🏦</div>',iconSize:[20,12],iconAnchor:BKB[r.bankG]?[24,16]:[16,15]}),interactive:false,zIndexOffset:850}).addTo(pinLayer);
+    if(r.isBank||r.pl) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:BKB[r.bankG]?`<div class="bkpin" style="position:absolute;right:0">${bkbHtml(r)}</div>`:`<div class="bkpin o">${r.isBank?'🏦':plIcon(r)}</div>`,iconSize:[20,12],iconAnchor:BKB[r.bankG]?[24,16]:[16,15]}),interactive:false,zIndexOffset:850}).addTo(pinLayer);
     const dg=debtGrade(r); if(dg) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:`<div style="font-size:10px;line-height:1">${dg[0]}</div>`,iconSize:[10,10],iconAnchor:[-3,13]}),interactive:false,zIndexOffset:900}).addTo(pinLayer);
     pts.push([r.lat,r.lon])});
   $('cnt').innerHTML=`ตรงเงื่อนไข <b>${list.length}</b> รายการ · มีหมุด <b>${pts.length}</b>`;

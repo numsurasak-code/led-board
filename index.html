@@ -224,8 +224,10 @@ const $=id=>document.getElementById(id);
 const DATA={cy:null,pk:null,bk:null}, BASE={}, HIST={}, ANA={}, SEEN={}, SEENK={};
 // โจทก์ → กลุ่มธนาคาร/เจ้าหนี้ (ตัวกรอง "โจทก์") · บัตรกรุงไทย/อยุธยา แคปปิตอล ฯลฯ ไม่ใช่ธนาคาร (ไม่มีคำว่า ธนาคาร)
 const BANKS=[['ธอส.',/อาคารสงเคราะห์/],['ออมสิน',/ออมสิน/],['ธ.ก.ส.',/เพื่อการเกษตร/],['กรุงไทย',/กรุงไทย/],['กสิกรไทย',/กสิกร/],['ไทยพาณิชย์',/ไทยพาณิชย์/],['กรุงเทพ',/ธนาคาร\s*กรุงเทพ/],['กรุงศรีอยุธยา',/กรุงศรี/],['ทหารไทยธนชาต',/ทหารไทย|ธนชาต/],['ทิสโก้',/ทิสโก้/],['เกียรตินาคินภัทร',/เกียรตินาคิน/],['ซีไอเอ็มบี',/ซีไอเอ็มบี/],['ยูโอบี',/ยูโอบี/],['แลนด์ แอนด์ เฮ้าส์',/แลนด์ แอนด์ เฮ้าส์/],['อิสลาม',/อิสลาม/],['SME D Bank',/วิสาหกิจขนาดกลาง/],['ไอซีบีซี',/ไอซีบีซี/],['ไทยเครดิต',/ไทยเครดิต/]];
-// ไอคอนโจทก์เป็นธนาคาร (ผู้ใช้ขอ 23/12/69): ธอส. = ป้ายส้ม "ธอส" · ธนาคารอื่น = 🏦
-const bankBadge=r=>r.bankG==='ธอส.'?'<span class="bkb" title="โจทก์: ธนาคารอาคารสงเคราะห์">ธอส</span>':r.isBank?`<span title="โจทก์: ${esc(r.bankG)}">🏦</span>`:'';
+// ธนาคารพาณิชย์ขึ้นป้ายชื่อย่อสีประจำธนาคารแบบเดียวกับ ธอส. (ผู้ใช้ขอ 23/12/69) · ธนาคารรัฐอื่น (ออมสิน ธ.ก.ส. ฯลฯ) ยังเป็น 🏦
+const BKB={'ธอส.':['ธอส','#f08c00'],'กรุงไทย':['KTB','#1ba5e1'],'กสิกรไทย':['KBank','#138f2d'],'ไทยพาณิชย์':['SCB','#4e2e7f'],'กรุงเทพ':['BBL','#1e4598'],'กรุงศรีอยุธยา':['BAY','#e0a800','#3d2b00'],'ทหารไทยธนชาต':['ttb','#0050f0'],'ทิสโก้':['TISCO','#0f4c81'],'เกียรตินาคินภัทร':['KKP','#5b3f8c'],'ซีไอเอ็มบี':['CIMB','#a0151c'],'ยูโอบี':['UOB','#0b3b8c'],'แลนด์ แอนด์ เฮ้าส์':['LH','#5f6b73'],'ไอซีบีซี':['ICBC','#c4161c'],'ไทยเครดิต':['TCR','#e85d0c']};
+const bkbHtml=r=>{const b=BKB[r.bankG];return b?`<span class="bkb" style="background:${b[1]}${b[2]?';color:'+b[2]:''}" title="โจทก์: ${esc(r.bankG)}">${b[0]}</span>`:''};
+const bankBadge=r=>BKB[r.bankG]?bkbHtml(r):r.isBank?`<span title="โจทก์: ${esc(r.bankG)}">🏦</span>`:'';
 function bankOf(pl){pl=pl||'';
   if(/ธนาคาร/.test(pl)){const b=BANKS.find(([,re])=>re.test(pl));return b?b[0]:'ธนาคารอื่น'}
   if(/บริหารสินทรัพย์/.test(pl))return 'บริษัทบริหารสินทรัพย์ (AMC)';
@@ -580,7 +582,7 @@ function drawPins(fit){
       fillColor:css(colorOf(r)),fillOpacity:r.approx?.55:.92,dashArray:r.approx&&!m?'3 3':null}).bindPopup(()=>pop(r),{maxWidth:300,autoPanPadding:[20,20]}).addTo(pinLayer);
     if(r.spec){r.mk.remove();r.mk=L.marker([r.lat,r.lon],{icon:STARPIN,zIndexOffset:800}).bindPopup(()=>pop(r),{maxWidth:300}).addTo(pinLayer);}
     if(r.isNew)L.circleMarker([r.lat,r.lon],{radius:2.5,stroke:false,fillColor:css('--surface'),fillOpacity:1,interactive:false}).addTo(pinLayer);
-    if(r.isBank) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:r.bankG==='ธอส.'?'<div class="bkpin"><span class="bkb">ธอส</span></div>':'<div class="bkpin o">🏦</div>',iconSize:[20,12],iconAnchor:r.bankG==='ธอส.'?[24,16]:[16,15]}),interactive:false,zIndexOffset:850}).addTo(pinLayer);
+    if(r.isBank) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:BKB[r.bankG]?`<div class="bkpin" style="position:absolute;right:0">${bkbHtml(r)}</div>`:'<div class="bkpin o">🏦</div>',iconSize:[20,12],iconAnchor:BKB[r.bankG]?[24,16]:[16,15]}),interactive:false,zIndexOffset:850}).addTo(pinLayer);
     const dg=debtGrade(r); if(dg) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:`<div style="font-size:10px;line-height:1">${dg[0]}</div>`,iconSize:[10,10],iconAnchor:[-3,13]}),interactive:false,zIndexOffset:900}).addTo(pinLayer);
     pts.push([r.lat,r.lon])});
   $('cnt').innerHTML=`ตรงเงื่อนไข <b>${list.length}</b> รายการ · มีหมุด <b>${pts.length}</b>`;

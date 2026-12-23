@@ -116,6 +116,7 @@ details.calc{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding
 .leaflet-control-layers{background:var(--surface);color:var(--ink)}
 .btn.park.on{background:var(--stop-bg);border-color:var(--stop);color:var(--stop)}
 .emo .badge-star{position:absolute;right:-4px;top:-8px;font-size:13px}/* ห้ามใส่ position:relative ที่ .emo — ทับ position:absolute ของ Leaflet ทำให้หมุดเลื่อนตอนซูม */.emo.starpin{font-size:24px}
+.bkb{display:inline-block;font:700 9px/1 system-ui,sans-serif;padding:2px 3px;border-radius:3px;background:#f08c00;color:#fff;vertical-align:middle;white-space:nowrap}.bkpin{line-height:1;filter:drop-shadow(0 1px 1px #0008)}.bkpin.o{font-size:11px}
 .emo{font-size:22px;line-height:1;text-align:center;filter:drop-shadow(0 1px 1px #0006)}.emo.star{font-size:12px}
 .wonbar{background:var(--land);color:#fff;border-radius:6px;padding:6px 8px;margin:-2px 0 6px;font-size:13px}
 .seenbox{background:var(--stop-bg);color:var(--ink);border-radius:6px;padding:6px 8px;margin:4px 0 6px;font-size:12px}.seenbox details{margin-top:4px}
@@ -223,6 +224,8 @@ const $=id=>document.getElementById(id);
 const DATA={cy:null,pk:null,bk:null}, BASE={}, HIST={}, ANA={}, SEEN={}, SEENK={};
 // โจทก์ → กลุ่มธนาคาร/เจ้าหนี้ (ตัวกรอง "โจทก์") · บัตรกรุงไทย/อยุธยา แคปปิตอล ฯลฯ ไม่ใช่ธนาคาร (ไม่มีคำว่า ธนาคาร)
 const BANKS=[['ธอส.',/อาคารสงเคราะห์/],['ออมสิน',/ออมสิน/],['ธ.ก.ส.',/เพื่อการเกษตร/],['กรุงไทย',/กรุงไทย/],['กสิกรไทย',/กสิกร/],['ไทยพาณิชย์',/ไทยพาณิชย์/],['กรุงเทพ',/ธนาคาร\s*กรุงเทพ/],['กรุงศรีอยุธยา',/กรุงศรี/],['ทหารไทยธนชาต',/ทหารไทย|ธนชาต/],['ทิสโก้',/ทิสโก้/],['เกียรตินาคินภัทร',/เกียรตินาคิน/],['ซีไอเอ็มบี',/ซีไอเอ็มบี/],['ยูโอบี',/ยูโอบี/],['แลนด์ แอนด์ เฮ้าส์',/แลนด์ แอนด์ เฮ้าส์/],['อิสลาม',/อิสลาม/],['SME D Bank',/วิสาหกิจขนาดกลาง/],['ไอซีบีซี',/ไอซีบีซี/],['ไทยเครดิต',/ไทยเครดิต/]];
+// ไอคอนโจทก์เป็นธนาคาร (ผู้ใช้ขอ 23/12/69): ธอส. = ป้ายส้ม "ธอส" · ธนาคารอื่น = 🏦
+const bankBadge=r=>r.bankG==='ธอส.'?'<span class="bkb" title="โจทก์: ธนาคารอาคารสงเคราะห์">ธอส</span>':r.isBank?`<span title="โจทก์: ${esc(r.bankG)}">🏦</span>`:'';
 function bankOf(pl){pl=pl||'';
   if(/ธนาคาร/.test(pl)){const b=BANKS.find(([,re])=>re.test(pl));return b?b[0]:'ธนาคารอื่น'}
   if(/บริหารสินทรัพย์/.test(pl))return 'บริษัทบริหารสินทรัพย์ (AMC)';
@@ -577,6 +580,7 @@ function drawPins(fit){
       fillColor:css(colorOf(r)),fillOpacity:r.approx?.55:.92,dashArray:r.approx&&!m?'3 3':null}).bindPopup(()=>pop(r),{maxWidth:300,autoPanPadding:[20,20]}).addTo(pinLayer);
     if(r.spec){r.mk.remove();r.mk=L.marker([r.lat,r.lon],{icon:STARPIN,zIndexOffset:800}).bindPopup(()=>pop(r),{maxWidth:300}).addTo(pinLayer);}
     if(r.isNew)L.circleMarker([r.lat,r.lon],{radius:2.5,stroke:false,fillColor:css('--surface'),fillOpacity:1,interactive:false}).addTo(pinLayer);
+    if(r.isBank) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:r.bankG==='ธอส.'?'<div class="bkpin"><span class="bkb">ธอส</span></div>':'<div class="bkpin o">🏦</div>',iconSize:[20,12],iconAnchor:r.bankG==='ธอส.'?[24,16]:[16,15]}),interactive:false,zIndexOffset:850}).addTo(pinLayer);
     const dg=debtGrade(r); if(dg) L.marker([r.lat,r.lon],{icon:L.divIcon({className:'',html:`<div style="font-size:10px;line-height:1">${dg[0]}</div>`,iconSize:[10,10],iconAnchor:[-3,13]}),interactive:false,zIndexOffset:900}).addTo(pinLayer);
     pts.push([r.lat,r.lon])});
   $('cnt').innerHTML=`ตรงเงื่อนไข <b>${list.length}</b> รายการ · มีหมุด <b>${pts.length}</b>`;
@@ -646,7 +650,7 @@ function pop(r){
   const loc=r.area==='bk'?`เขต${esc(r.am)} แขวง${esc(r.tb)}`:`${r.am?'อ.'+esc(r.am)+' ':''}ต.${esc(r.tb)}`;
   const gm=r.approx?`https://www.google.com/maps/search/${encodeURIComponent((r.ad&&r.ad!=='-'?r.ad+' ':'')+'แขวง'+r.tb+' เขต'+r.am+' กรุงเทพมหานคร')}`:`https://www.google.com/maps?q=${r.lat},${r.lon}`;
   return `<div class="pop">${r.won?`<div class="wonbar">✅ จบแล้ว · ขายได้ <b>${fm(r.soldPrice)} บ.</b> (${fd(r.soldDate)})${r.pr?` · ${Math.round(r.soldPrice/r.pr*100)}% ของราคาประเมิน`:''}</div>`:''}
-  <h3>${r.spec?'⭐ ':''}ลำดับ ${esc(r.seq)} · ${r.condo?'ห้องชุด':r.house?'บ้าน':'ที่ดินเปล่า'}${r.es===1?' <small title="คาดว่าเป็นบ้านในหมู่บ้านจัดสรร (เลขโฉนดติดกัน/โน้ต)">🏘 จัดสรร</small>':r.es===2?' <small title="คาดว่าเป็นบ้านปลูกเอง/ทั่วไป">🏠 ปลูกเอง</small>':''}</h3>
+  <h3>${r.spec?'⭐ ':''}${bankBadge(r)?bankBadge(r)+' ':''}ลำดับ ${esc(r.seq)} ·${r.condo?'ห้องชุด':r.house?'บ้าน':'ที่ดินเปล่า'}${r.es===1?' <small title="คาดว่าเป็นบ้านในหมู่บ้านจัดสรร (เลขโฉนดติดกัน/โน้ต)">🏘 จัดสรร</small>':r.es===2?' <small title="คาดว่าเป็นบ้านปลูกเอง/ทั่วไป">🏠 ปลูกเอง</small>':''}</h3>
   ${r.seenG?seenBox(r.seenG,r):''}
   <div class="round"><span class="tag t-lot">${esc(r.lotTxt)}</span>${r.red?`<span class="tag t-wd">ปิดแล้ว: ${esc(st(r.s.find(c=>c&&c!==3)||r.lastCode)[0])}</span>`:''}${r.isNew?'<span class="tag t-new">🆕 ทรัพย์ใหม่</span>':''}<span class="tag t-round">${r.roundTxt}</span>${r.nob?`<span class="tag t-nobid">หลุดมาแล้ว ${r.nob} นัด</span>`:''}${r.relist?`<span class="tag t-relist">🔁 กลับมาอีกครั้ง · เคยขึ้นมาแล้ว ${r.prevN} นัด</span>`:''}${r.caseAge>=3?`<span class="tag t-old">คดีปี ${r.caseYear} (${r.caseAge} ปี)</span>`:''}${r.soldPrice?`<span class="tag t-sold">ขายได้ ${fm(r.soldPrice)} บ. (${fd(r.soldDate)})</span>`:''}${ghbTag(r)}</div>
   ${PUBLIC&&r.pic?`<a href="img/${esc(r.pic)}" target="_blank" rel="noopener"><img class="ph" src="img/${esc(r.pic)}" alt="ภาพทรัพย์ลำดับ ${esc(r.seq)}" loading="lazy" onerror="this.src='https://asset.led.go.th/PPKPicture/${esc(r.pic)}';this.onerror=()=>this.remove()"></a>`:''}
@@ -705,7 +709,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('img.th');if(!t)r
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('lb'))$('lb').hidden=true});
 function tableOf(rows,withArea){
   return `<div class="tbl"><table><thead><tr><th></th><th>นัดถัดไป</th><th>ลำดับ / ล็อต</th><th>ประเภท</th>${withArea?'<th>พื้นที่</th>':''}<th>${withArea?'ตำบล/แขวง':'ตำบล/แขวง'}</th><th>เนื้อที่</th><th class="n">ราคาประเมิน</th><th class="n">ราคาเริ่มต้น</th><th>หมุด</th></tr></thead><tbody>
-  ${rows.map(r=>{const m=kindOf(r);return `<tr data-k="${esc(r.k)}" data-a="${r.area}"><td>${r.spec?'⭐':''}${m==='bid'?'🎯':m==='watch'?'👁':''}${parkOf(r)&&!isBack(r)?'<br><small title="อยู่ในรายการรอกลับมา">⏳</small>':isBack(r)?'<br><small title="กลับมาประมูลแล้ว">🔔</small>':''}</td>
+  ${rows.map(r=>{const m=kindOf(r);return `<tr data-k="${esc(r.k)}" data-a="${r.area}"><td>${r.spec?'⭐':''}${m==='bid'?'🎯':m==='watch'?'👁':''}${bankBadge(r)?`<div>${bankBadge(r)}</div>`:''}${parkOf(r)&&!isBack(r)?'<br><small title="อยู่ในรายการรอกลับมา">⏳</small>':isBack(r)?'<br><small title="กลับมาประมูลแล้ว">🔔</small>':''}</td>
    <td>${r.red?(r.soldPrice?`<span class="tag t-sold">ขายได้ ${fd(r.soldDate)}</span><br><b>${fm(r.soldPrice)} บ.</b> <small>${r.pr?Math.round(r.soldPrice/r.pr*100)+'% ของราคาประเมิน':''}</small>`:`<span class="tag t-sold">ปิดแล้ว: ${st(r.s.find(c=>c&&c!==3)||r.lastCode)[0]}</span>`):fd(r.next)+`<br><small>${r.roundTxt}</small>${r.isNew?' <span class="tag t-new">ใหม่</span>':''}${r.nob?`<br><span class="tag t-nobid">หลุด ${r.nob} นัด</span>`:''}${r.relist?` <span class="tag t-relist">🔁 ${r.prevN}</span>`:''}${ghbTag(r,1)?'<br>'+ghbTag(r,1):''}`}</td>
    <td>${PUBLIC&&r.pic?`<img class="th" src="img/${esc(r.pic)}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(r.seq)}<br><span class="tag t-lot">${esc(r.lotTxt)}</span></td><td>${kindTh(r)}</td>${withArea?`<td>${r.area==='cy'?'ชัยภูมิ':'กทม.'}</td>`:''}
    <td>${esc(r.tbx)}${noteOf(r)?`<br><small>📝 ${esc(noteOf(r))}</small>`:''}</td><td>${esc(r.condo?r.ar:r.a)}</td><td class="n">${fm(r.pr)}</td><td class="n"><b>${fm(r.sp)}</b><br><small>${r.spSrc}</small></td>

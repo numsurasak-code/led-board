@@ -284,16 +284,16 @@ function price(r,prevNob){
   const n=Math.min(r.nob+prevNob,3); r.fac=[1,.9,.8,.7][n];
   const fb=r.fb||{};
   // fb.spd = วันนัดที่ราคานี้ใช้ · ผ่านวันนั้นแล้ว (ไม่มีผู้สู้) → ลดขั้นต่อจากราคาในบัญชี
-  if(fb.sp&&(!fb.spd||!r.next||r.next<=fb.spd)){r.sp=fb.sp;r.spSrc='บัญชี FB';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
+  if(fb.sp&&(!fb.spd||!r.next||r.next<=fb.spd)){r.sp=fb.sp;r.spSrc='บัญชีขาย';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
   if(fb.sp&&fb.spd&&r.pr>0){const k=r.d.reduce((a,d,j)=>a+(d>=fb.spd&&d<r.next&&r.s[j]===3?1:0),0), q=fb.sp/r.pr,
       t=[1,.9,.8,.7].find(x=>Math.abs(q-x)<=.03);
-    if(t){r.fac=Math.max(.7,t-.1*k);r.sp=k?ceilP(r.pr*r.fac):fb.sp;r.spSrc=k?`ประมาณต่อจากบัญชี FB (${Math.round(r.fac*100)}%)`:'บัญชี FB';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
-    if(!k){r.sp=fb.sp;r.spSrc='บัญชี FB';if(r.debtOn)r.cost=r.sp+(r.db||0);return}}
+    if(t){r.fac=Math.max(.7,t-.1*k);r.sp=k?ceilP(r.pr*r.fac):fb.sp;r.spSrc=k?`ประมาณต่อจากบัญชีขาย (${Math.round(r.fac*100)}%)`:'บัญชีขาย';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
+    if(!k){r.sp=fb.sp;r.spSrc='บัญชีขาย';if(r.debtOn)r.cost=r.sp+(r.db||0);return}}
   if(fb.sp1&&r.pr>0){ // เริ่มจากราคานัดแรกจริงของล็อต แล้วลดตามนัดที่ไม่มีผู้สู้ในล็อตนี้
     const f1=r.debtOn?1:[1,.9,.8,.7].reduce((a,b)=>Math.abs(fb.sp1/r.pr-b)<Math.abs(fb.sp1/r.pr-a)?b:a);
     const fNow=Math.max(.7,f1-.1*r.nob); r.sp=r.nob?ceilP(fb.sp1*fNow/f1):fb.sp1;
     if(r.debtOn&&fb.sp1<=50000)r.sp=fb.sp1;
-    r.spSrc=r.nob?`ประมาณจากบัญชี FB (${Math.round(fNow*100)}%)`:'บัญชี FB';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
+    r.spSrc=r.nob?`ประมาณจากบัญชีขาย (${Math.round(fNow*100)}%)`:'บัญชีขาย';if(r.debtOn)r.cost=r.sp+(r.db||0);return}
   if(r.debtOn){ // จำนองติดไป: ประมูลเฉพาะส่วนเกินหนี้ ถ้าหนี้ ≥ ราคาประเมิน เริ่มที่ 50,000
     const rem=r.pr-(r.db||0); r.sp=rem>0?ceilP(rem*r.fac):50000; r.spSrc=rem>0?'ประมาณ · ส่วนเกินหนี้':'หนี้เกินราคาประเมิน'; r.cost=r.sp+(r.db||0);
   } else if(r.carry){ const c=r.carry; // ดู addHist
@@ -311,11 +311,16 @@ function addHist(r,H){
   let fill=false, endJ=-1; r.d.forEach((d,j)=>{if(r.s[j]===0&&d<TODAY){const x=r.H.find(x=>x[0]===d);const c=x&&FILL[x[2]];if(c){r.s[j]=c;fill=true;if(c===1&&x[3]>0||c===6)endJ=j}}});
   if(fill) derive(r);
   if(endJ>=0&&!r.s.slice(endJ+1).some((c,k)=>c!==0&&r.d[endJ+1+k]<TODAY)){r.red=1;r.closedByHist=1;r.next=null;r.roundTxt='จบแล้ว';r.slip=''}
+  // ตารางสถานะของสำนักงาน (รูปจาก LINE/FB · apply_fb.py) ใช้เฉพาะล็อตเดียวกัน — ผู้ใช้ขอ 25/12/69
+  //  งด 1 นัด → นัดนั้นเป็น "งด" (ราคาไม่ลด) · ขายได้/ถอน/ยกเลิก/งดทุกนัด/โจทก์งด → ปิดทรัพย์ในล็อตนี้
+  const fx=r.fb&&r.fb.x&&(!r.fb.lot||r.fb.lot===r.lot)?r.fb.x:null;
+  if(fx==='skip'&&r.fb.spd){const j=r.d.indexOf(r.fb.spd);if(j>=0&&r.s[j]===0&&r.fb.spd<TODAY){r.s[j]=10;derive(r)}}
+  if(fx&&/^(sold|wd|cancel|stopall|plstop)$/.test(fx)&&!r.red){r.red=1;r.closedByHist=1;r.next=null;r.roundTxt=r.fb.note||'จบแล้ว';r.slip=''}
   const cur=new Set(r.d); const prevDates=[...new Set(r.H.filter(x=>!cur.has(x[0])).map(x=>x[0]))];
   r.prevN=prevDates.length; r.relist=r.prevN>0;
   r.hot=(H.hot||{})[r.hk]||null; // [%ของราคาเริ่มต้น, ราคาขายได้, วันที่, %ของราคาประเมิน] เมื่อขายได้ ≥110% ของราคาเริ่มต้น
   const soldH=r.H.find(x=>x[3]>0); r.soldPrice=soldH?soldH[3]:0; r.soldDate=soldH?soldH[0]:'';
-  // กติกาเริ่มราคา (ผู้ใช้ 23/10/69 + ตรวจกับบัญชี FB ล็อต ก.ย. 69):
+  // กติกาเริ่มราคา (ผู้ใช้ 23/10/69 + ตรวจกับบัญชีขาย ล็อต ก.ย. 69):
   //  · ล็อตก่อนจบด้วย "ไม่มีผู้สู้" (หลุดครบทุกนัด) → ล็อตใหม่เริ่ม 70% (ตรง 8/9 แปลง) · จบด้วย "งด" → กลับ 100% (7/7 เช่น โฉนด 113939)
   //  · ผู้ชนะไม่มาชำระ → ประกาศใหม่เริ่มที่ราคาที่ประมูลได้ ถ้าไม่มีผู้สู้ลดขั้นถัดจากนัดที่ขายได้ (ขายนัด 90% → 80%)
   if(r.prevN&&!r.debtOn){
@@ -445,7 +450,7 @@ async function renderHome(){
   $('sHome').innerHTML=`<div class="home-wrap">
    <div class="area"><h2>เลือกสำนักงานบังคับคดี</h2><p class="meta">แต่ละสำนักงานแยกหน้าของตัวเอง กดเพื่อเข้าไปดูแผนที่ รายการ และบทวิเคราะห์</p>
     <div class="cards">${Object.keys(AREAS).map(off).join('')}</div></div>
-   <p class="foot">ข้อมูลจากเว็บกรมบังคับคดี ณ 8 ต.ค. 2569 · ราคาเริ่มต้นเป็นค่าประมาณ (ราคาประเมิน × 100/90/80/70% ตามจำนวนนัดที่ไม่มีผู้สู้ราคา) ยกเว้นที่ระบุว่ามาจากบัญชี FB · แผนที่ถนน © OpenStreetMap contributors · ตรวจสอบประกาศจริงก่อนเข้าประมูลทุกครั้ง</p>
+   <p class="foot">ข้อมูลจากเว็บกรมบังคับคดี ณ 8 ต.ค. 2569 · ราคาเริ่มต้นเป็นค่าประมาณ (ราคาประเมิน × 100/90/80/70% ตามจำนวนนัดที่ไม่มีผู้สู้ราคา) ยกเว้นที่ระบุว่ามาจากบัญชีขาย · แผนที่ถนน © OpenStreetMap contributors · ตรวจสอบประกาศจริงก่อนเข้าประมูลทุกครั้ง</p>
   </div>`;
   $('sHome').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   bindRows($('sHome')); setSync();
